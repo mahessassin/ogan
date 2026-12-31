@@ -22,7 +22,13 @@ Aksara Ogan **belum ada di Unicode**. Situs ini memakai Area Penggunaan Pribadi 
 
 Semua bentuk sudah jadi di dalam font, jadi tidak perlu fitur OpenType.
 
-Bentuk hurufnya dijiplak (potrace) dari tabel **Bentuk Huruf Lama Tulisan Ogan** di Wikimedia Commons (berkas `Aksara_Ogan_Mgs._Aminullah.jpg`, karya Ogantulin, CC BY-SA 4.0); salinannya ada di `_alat/sumber/`. Penjiplakan dilakukan oleh `_alat/jiplak.py`, dan fontnya dibangun oleh `_alat/buat-font.py` dengan FontForge (`fontforge -lang=py -script _alat/buat-font.py`). Karena berasal dari karya CC BY-SA, font Baturaja juga berlisensi CC BY-SA 4.0.
+Bentuk hurufnya berasal dari tabel **Bentuk Huruf Lama Tulisan Ogan** di Wikimedia Commons (berkas `Aksara_Ogan_Mgs._Aminullah.jpg`, karya Ogantulin, CC BY-SA 4.0); salinannya ada di `_alat/sumber/`. Fotonya kecil, jadi jiplakan langsung tampak bergerigi. Karena itu hurufnya digambar ulang: `_alat/jiplak.py` memotong tiap huruf dari foto, `_alat/gores.py` mengambil garis tengahnya lalu memberi goresan baru yang rata dan berujung runcing (tanda 99 tetap jiplakan), dan `_alat/buat-font.py` menyusun fontnya dengan FontForge.
+
+```
+python3 _alat/jiplak.py
+python3 _alat/gores.py
+fontforge -lang=py -script _alat/buat-font.py
+``` Karena berasal dari karya CC BY-SA, font Baturaja juga berlisensi CC BY-SA 4.0.
 
 Aturan penulisan (letak sandangan, tanda 99, tanda mati) mengikuti bagan aksara Ogan yang beredar luas. Tidak ada glif dari font lain yang dipakai.
 
@@ -34,7 +40,7 @@ Situs ini hanya berisi HTML, CSS, dan JavaScript biasa. Mesin alih aksara ada di
 
 - **Kode program**: MIT
 - **Materi dan tulisan**: CC BY-NC-SA 4.0
-- **Font Baturaja** (jiplakan tabel Commons karya Ogantulin): CC BY-SA 4.0
+- **Font Baturaja** (digambar ulang dari tabel Commons karya Ogantulin): CC BY-SA 4.0
 
 Rinciannya ada di [LICENSE](LICENSE).
 

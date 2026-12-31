@@ -70,10 +70,11 @@ for nama, x0, x1, y0, y1, brs in SEL:
         g = g.resize((g.width * F, g.height * F), Image.BICUBIC).filter(ImageFilter.GaussianBlur(F * 1.8))
         b = isi_lubang(g.point(lambda v: 0 if v < 175 else 255).convert('1'))
         bmp = os.path.join(KELUAR, nama + '.bmp'); b.save(bmp)
+        b.convert('L').save(os.path.join(KELUAR, nama + '.png'), optimize=True)   # bahan _alat/gores.py
         subprocess.run(['potrace', bmp, '-s', '-o', os.path.join(KELUAR, nama + '.svg'), '-t', '60', '-a', '1.33', '-O', '2.0'], check=True)
         os.remove(bmp)
         hitam = np.asarray(b.convert('L')) < 128; yy = np.where(hitam.any(1))[0]; xx = np.where(hitam.any(0))[0]
         ox, oy = x0 + max(0, bx0 - M), y0 + max(0, by0 - M)
-        info[nama] = dict(tinta=[ox + xx[0] / F, oy + yy[0] / F, ox + (xx[-1] + 1) / F, oy + (yy[-1] + 1) / F], baris=brs)
+        info[nama] = dict(tinta=[ox + xx[0] / F, oy + yy[0] / F, ox + (xx[-1] + 1) / F, oy + (yy[-1] + 1) / F], baris=brs, asal=[int(ox), int(oy)], skala=F)
 json.dump(dict(glif=info), open(os.path.join(KELUAR, 'kotak.json'), 'w'), indent=1)
 print(len(info), 'huruf')
