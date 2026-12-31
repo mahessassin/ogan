@@ -4,11 +4,9 @@
 # Nunusaku U+E180–U+E1AA, Batang Ai U+E1C0–U+E1FA, Pesagi U+E200–U+E234, Pinawetengan U+E240–U+E2AF,
 # dan Lombongo U+E2B0–U+E2CF).
 #
-# Bentuk huruf berasal dari tabel "Bentuk Huruf Lama Tulisan Ogan" di Wikimedia Commons
-# (berkas Aksara_Ogan_Mgs._Aminullah.jpg, karya Ogantulin, CC BY-SA 4.0): dijiplak dengan _alat/jiplak.py,
-# lalu digambar ulang dengan goresan rata berujung runcing oleh _alat/gores.py (garis tengah tiap huruf
-# diberi goresan baru). Tanda 99 tetap jiplakan. Karena itu font ini juga berlisensi CC BY-SA 4.0.
-# Urutan: python3 _alat/jiplak.py; python3 _alat/gores.py; fontforge -lang=py -script _alat/buat-font.py
+# Bentuk huruf DIJIPLAK dari tabel "Bentuk Huruf Lama Tulisan Ogan" di Wikimedia Commons
+# (berkas Aksara_Ogan_Mgs._Aminullah.jpg, karya Ogantulin, CC BY-SA 4.0) dengan _alat/jiplak.py (potrace).
+# Karena itu font ini juga berlisensi CC BY-SA 4.0. Letak tiap sandangan mengikuti tabel tersebut.
 #
 # Susunan kode:
 #   U+E300–E316  23 huruf induk, bunyi bawaan ê (pepet): ke ge nge te de ne pe be me ce je nye se re le we he ye e mpe nde nce mbe
@@ -22,7 +20,7 @@
 import fontforge, psMat, os, json, statistics, math
 
 AKAR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-JIPLAK = os.path.join(AKAR, '_alat', 'gores')   # hasil _alat/gores.py (bentuk svg dan kotak tinta)
+JIPLAK = os.path.join(AKAR, '_alat', 'jiplak')
 K = 6.4           # satuan font per piksel gambar tabel
 SISI = 40         # jarak kiri dan kanan tiap huruf
 TENGAH = 300      # pusat tegak tiap baris tabel
@@ -36,9 +34,9 @@ f = fontforge.font()
 f.encoding = 'UnicodeFull'
 f.fontname, f.familyname, f.fullname = 'Baturaja-Regular', 'Baturaja', 'Baturaja Regular'
 f.copyright = ('Copyright 2026 Mahesa Muhammad Elba. Glyph shapes traced from "Bentuk Huruf Lama Tulisan Ogan" '
-               '(Wikimedia Commons, Aksara_Ogan_Mgs._Aminullah.jpg, by Ogantulin, CC BY-SA 4.0) and redrawn as even, tapered strokes. '
+               '(Wikimedia Commons, Aksara_Ogan_Mgs._Aminullah.jpg, by Ogantulin, CC BY-SA 4.0). '
                'Licensed under CC BY-SA 4.0.')
-f.version = '0.2'
+f.version = '0.1'
 f.em = 1000
 f.ascent, f.descent = 800, 200
 f.os2_winascent, f.os2_windescent = 960, 300
@@ -135,8 +133,8 @@ f.sfnt_names = (
     ('English (US)', 'Copyright', f.copyright),
     ('English (US)', 'Family', 'Baturaja'), ('English (US)', 'SubFamily', 'Regular'),
     ('English (US)', 'Fullname', 'Baturaja Regular'), ('English (US)', 'PostScriptName', 'Baturaja-Regular'),
-    ('English (US)', 'Version', 'Version 0.2'),
-    ('English (US)', 'Designer', 'Mahesa Muhammad Elba (redrawing and encoding); glyph shapes from Ogantulin (Wikimedia Commons)'),
+    ('English (US)', 'Version', 'Version 0.1'),
+    ('English (US)', 'Designer', 'Mahesa Muhammad Elba (tracing and encoding); glyph shapes from Ogantulin (Wikimedia Commons)'),
     ('English (US)', 'Vendor URL', 'https://aksara.terus.in/ogan/'),
     ('English (US)', 'License', 'This font is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License.'),
     ('English (US)', 'License URL', 'https://creativecommons.org/licenses/by-sa/4.0/'),
