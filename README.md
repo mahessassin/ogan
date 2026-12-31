@@ -22,7 +22,7 @@ Aksara Ogan **belum ada di Unicode**. Situs ini memakai Area Penggunaan Pribadi 
 
 Semua bentuk sudah jadi di dalam font, jadi tidak perlu fitur OpenType.
 
-Bentuk hurufnya berasal dari tabel **Bentuk Huruf Lama Tulisan Ogan** di Wikimedia Commons (berkas `Aksara_Ogan_Mgs._Aminullah.jpg`, karya Ogantulin, CC BY-SA 4.0); salinannya ada di `_alat/sumber/`. Fotonya kecil, jadi jiplakan langsung tampak bergerigi. Karena itu hurufnya digambar ulang: `_alat/jiplak.py` memotong tiap huruf dari foto, `_alat/gores.py` mengambil garis tengahnya lalu memberi goresan baru yang rata dan berujung runcing (tanda 99 tetap jiplakan), dan `_alat/buat-font.py` menyusun fontnya dengan FontForge.
+Bentuk hurufnya berasal dari tabel **Bentuk Huruf Lama Tulisan Ogan** di Wikimedia Commons (berkas `Aksara_Ogan_Mgs._Aminullah.jpg`, karya Ogantulin, CC BY-SA 4.0); salinannya ada di `_alat/sumber/`. Fotonya kecil, jadi jiplakan langsung tampak bergerigi. Karena itu hurufnya digambar ulang: `_alat/jiplak.py` memotong tiap huruf dari foto, `_alat/gores.py` mengambil garis tengahnya, meringkasnya menjadi kurva licin tanpa goyangan, lalu memberi goresan bergaya kuas (menebal di tengah, meruncing di ujung) (tanda 99 tetap jiplakan), dan `_alat/buat-font.py` menyusun fontnya dengan FontForge.
 
 ```
 python3 _alat/jiplak.py

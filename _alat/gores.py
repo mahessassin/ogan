@@ -11,16 +11,18 @@ from PIL import Image, ImageDraw
 
 AKAR = os.path.dirname(os.path.abspath(__file__))
 JIPLAK = os.path.join(AKAR, 'jiplak')
-KELUAR = os.path.join(AKAR, 'gores')
+KELUAR = os.environ.get('KELUAR', os.path.join(AKAR, 'gores'))
 os.makedirs(KELUAR, exist_ok=True)
 
 SUPER = 2             # kanvas goresan = SUPER kali bitmap 8x
 PERKECIL = 2          # bitmap jiplak (8x) diperkecil 2x agar penipisan cepat; koordinat dikembalikan ke 8x
-TEBAL_ASLI = 0.2      # seberapa jauh tebal goresan mengikuti tebal tinta asli (0 = rata penuh)
-TEBAL_SKALA = 1.35    # pengali tebal rata-rata
-RUNCING = 2.2         # panjang bagian meruncing, kali tebal goresan
-UJUNG = 0.25          # tebal di ujung runcing, kali tebal goresan
-HALUS = 10.0          # sigma penghalusan garis tengah (piksel bitmap kecil)
+TEBAL_ASLI = float(os.environ.get('TEBAL_ASLI', 0.0))      # seberapa jauh tebal goresan mengikuti tebal tinta asli (0 = rata penuh)
+TEBAL_SKALA = float(os.environ.get('TEBAL_SKALA', 1.65))    # pengali tebal rata-rata
+RUNCING = float(os.environ.get('RUNCING', 2.4))         # panjang bagian meruncing, kali tebal goresan
+UJUNG = float(os.environ.get('UJUNG', 0.3))          # tebal di ujung runcing, kali tebal goresan
+CELAH = 0.45          # bagian jarak antar-goresan tak bersambung yang harus tetap kosong
+RINGKAS = float(os.environ.get('RINGKAS', 0.22))   # batas peringkasan jalur, kali tebal goresan
+HALUS = float(os.environ.get('HALUS', 8.0))          # sigma penghalusan garis tengah (piksel bitmap kecil)
 TET = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 LEWATI = {'99'}       # tanda 99 dibiarkan sebagai jiplakan (bentuknya titik berekor, bukan goresan)
 
@@ -176,6 +178,47 @@ def sambung(R):
     return R
 
 
+def ringkas(t, tol):
+    """Ramer-Douglas-Peucker: sisakan titik penting saja (sudut dan puncak lengkung)."""
+    t = np.asarray(t, float)
+    if len(t) < 3: return t
+    a, b = t[0], t[-1]; ab = b - a; n = np.hypot(*ab)
+    if n < 1e-9: d = np.hypot(*(t - a).T)
+    else: d = np.abs(ab[0] * (t[:, 1] - a[1]) - ab[1] * (t[:, 0] - a[0])) / n
+    i = int(np.argmax(d))
+    if d[i] <= tol: return np.array([a, b])
+    return np.r_[ringkas(t[:i + 1], tol)[:-1], ringkas(t[i:], tol)]
+
+
+def kurva(t, tol, tutup=False):
+    """Garis tangan -> kurva licin: ringkas ke beberapa titik kendali, lalu sambung dengan
+    spline Catmull-Rom sentripetal (melewati semua titik kendali tanpa goyang)."""
+    t = np.asarray(t, float)
+    if tutup:
+        k = ringkas(np.r_[t, t[:1]], tol)[:-1]
+        if len(k) < 3: return t
+        P = np.r_[k[-1:], k, k[:2]]
+    else:
+        k = ringkas(t, tol)
+        if len(k) == 2: k = np.array([k[0], (k[0] + k[1]) / 2, k[1]])
+        P = np.r_[2 * k[:1] - k[1:2], k, 2 * k[-1:] - k[-2:-1]]
+    hasil = []
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        t0 = 0; t1 = t0 + max(np.hypot(*(p1 - p0)), 1e-6) ** 0.5
+        t2 = t1 + max(np.hypot(*(p2 - p1)), 1e-6) ** 0.5; t3 = t2 + max(np.hypot(*(p3 - p2)), 1e-6) ** 0.5
+        n = max(2, int(np.hypot(*(p2 - p1))))
+        for u in np.linspace(t1, t2, n, endpoint=False):
+            A1 = (t1 - u) / (t1 - t0) * p0 + (u - t0) / (t1 - t0) * p1
+            A2 = (t2 - u) / (t2 - t1) * p1 + (u - t1) / (t2 - t1) * p2
+            A3 = (t3 - u) / (t3 - t2) * p2 + (u - t2) / (t3 - t2) * p3
+            B1 = (t2 - u) / (t2 - t0) * A1 + (u - t0) / (t2 - t0) * A2
+            B2 = (t3 - u) / (t3 - t1) * A2 + (u - t1) / (t3 - t1) * A3
+            hasil.append((t2 - u) / (t2 - t1) * B1 + (u - t1) / (t2 - t1) * B2)
+    hasil.append(P[-2] if not tutup else P[1])
+    return np.array(hasil)
+
+
 def halus(t, sigma, tutup=False):
     t = np.asarray(t, float)
     # sampel ulang tiap 1 piksel
@@ -228,11 +271,12 @@ for nama, (m, d) in data.items():
     S = {(int(y), int(x)) for y, x in zip(*np.where(sk))}
     S = pangkas(S, batas=W0 * 1.1)
     R = sambung(ruas(S))
-    kontur = []; bulatan = []
+    kontur = []; bulatan = []; goresan = []
     for r in R:
         cincin = r.get('cincin', False)
         if len(r['titik']) < 4: continue
         t = halus(r['titik'], HALUS, cincin)
+        t = kurva(t, RINGKAS * W0, cincin)   # jalur tangan -> kurva licin
         if len(t) < 3: continue
         yy = np.clip(np.round(t[:, 0]).astype(int), 0, d.shape[0] - 1); xx = np.clip(np.round(t[:, 1]).astype(int), 0, d.shape[1] - 1)
         asli = halus1(2 * d[yy, xx].astype(float), HALUS * 4)   # tebal tinta asli, dihaluskan kuat
@@ -242,6 +286,22 @@ for nama, (m, d) in data.items():
             x = np.clip(x / lr, 0, 1); return UJUNG + (1 - UJUNG) * (x * x * (3 - 2 * x))
         if r['bebas_a']: w = w * ramp(s)
         if r['bebas_b']: w = w * ramp(L - s)
+        goresan.append(dict(t=t, w=w, cincin=cincin))
+    # Goresan yang tidak bersambung (mis. dua garis se, re) dijaga tetap berjarak: bila di antara titik goresan
+    # dan titik terdekat goresan lain ada kertas kosong pada foto, tebalnya dibatasi agar celah itu tetap ada.
+    for g in goresan:
+        lain = [h['t'] for h in goresan if h is not g]
+        if not lain: continue
+        L = np.concatenate(lain)
+        D = ((g['t'][:, None, :] - L[None, :, :]) ** 2).sum(-1)
+        k = D.argmin(1); jarak_min = np.sqrt(D[np.arange(len(k)), k])
+        tengah = np.round((g['t'] + L[k]) / 2).astype(int)
+        tengah[:, 0] = np.clip(tengah[:, 0], 0, m.shape[0] - 1); tengah[:, 1] = np.clip(tengah[:, 1], 0, m.shape[1] - 1)
+        kosong = ~m[tengah[:, 0], tengah[:, 1]]
+        batas = np.where(kosong, jarak_min * (1 - CELAH), np.inf)
+        g['w'] = np.minimum(g['w'], np.minimum(halus1(np.minimum(batas, g['w'].max() * 2), 6), batas))
+    for g in goresan:
+        t, w, cincin = g['t'], g['w'], g['cincin']
         kiri, kanan = tepi(t, w, cincin)
         # goresan disimpan sebagai pasangan tepi kiri-kanan; dilukis sebagai segi empat kecil yang disatukan
         kontur.append((kiri, kanan, cincin))
