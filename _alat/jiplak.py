@@ -19,6 +19,8 @@ NAMA = [['ke', 'ge', 'nge', 'te', 'de', 'ne'],
         ['e', 'mpe', 'nde', 'nce', 'mbe', 'mati']]
 AMBANG = 120     # piksel lebih gelap dari ini = tinta
 F = 8            # perbesaran sebelum dijiplak
+# Sumbernya foto kecil (tiap huruf 60-100 px), jadi derau JPEG dan tekstur tinta dihaluskan dulu:
+# blur kuat, ambang 175 agar tebal goresan tetap, lalu potrace dengan sudut dan kurva yang lebih longgar.
 
 def komponen(m):
     """Label komponen terhubung (8 arah) → daftar (piksel ys, xs)."""
@@ -65,10 +67,10 @@ for nama, x0, x1, y0, y1, brs in SEL:
         M = 4
         crop = np.where(simpan, sel, 255)[max(0, by0 - M):by1 + M, max(0, bx0 - M):bx1 + M]
         g = Image.fromarray(np.clip(crop, 0, 255).astype('uint8'))
-        g = g.resize((g.width * F, g.height * F), Image.BICUBIC).filter(ImageFilter.GaussianBlur(F * 0.45))
-        b = isi_lubang(g.point(lambda v: 0 if v < 150 else 255).convert('1'))
+        g = g.resize((g.width * F, g.height * F), Image.BICUBIC).filter(ImageFilter.GaussianBlur(F * 1.8))
+        b = isi_lubang(g.point(lambda v: 0 if v < 175 else 255).convert('1'))
         bmp = os.path.join(KELUAR, nama + '.bmp'); b.save(bmp)
-        subprocess.run(['potrace', bmp, '-s', '-o', os.path.join(KELUAR, nama + '.svg'), '-t', '20', '-a', '1.1', '-O', '0.4'], check=True)
+        subprocess.run(['potrace', bmp, '-s', '-o', os.path.join(KELUAR, nama + '.svg'), '-t', '60', '-a', '1.33', '-O', '2.0'], check=True)
         os.remove(bmp)
         hitam = np.asarray(b.convert('L')) < 128; yy = np.where(hitam.any(1))[0]; xx = np.where(hitam.any(0))[0]
         ox, oy = x0 + max(0, bx0 - M), y0 + max(0, by0 - M)
