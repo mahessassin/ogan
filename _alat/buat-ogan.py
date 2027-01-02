@@ -447,8 +447,6 @@ assert not sisa, ('masih ada aksara Jawa', sisa[:10])
 for kata in ('Kerinci', 'TanjungTanah', 'Tanjung Tanah', 'aksara Incung', 'Aksara Incung', 'AksaraIncung', 'Rjng'):
     assert kata not in s.replace('../incung/', ''), ('sisa Incung', kata, s[s.find(kata) - 80:s.find(kata) + 40])
 import motif
-rep('h3 small{margin-left:auto;font:400 13px var(--sans);color:var(--soft)}',
-    'h3 small{margin-left:auto;font:400 13px var(--sans);color:var(--soft)}\nh3 .aks{flex-shrink:0}\n@media (max-width:640px){h3:has(small){flex-wrap:wrap;row-gap:4px}h3 small{flex-basis:100%;margin-left:0}}')
 s = motif.pasang(s, 'ogan', '#2d1b19')
 rep('.lead{', '.lead a{color:var(--aksen)}\n.lead{')
 # Kalimat pembuat diseragamkan
