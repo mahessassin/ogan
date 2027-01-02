@@ -48,7 +48,7 @@ s = s.replace("'aksara.terus.in/jawa'", "'aksara.terus.in/ogan'")
 s = s.replace('aksara-jawa.png', 'aksara-ogan.png')
 rep('content="#efe5d6" media', 'content="#f4e7e2" media')
 rep('content="#1e1712" media', 'content="#1c1110" media')
-rep(f'content="Alih aksara Jawa: tulisan ꦲꦏ꧀ꦱꦫ ꦗꦮ dan gambar keris"', f'content="Alih aksara Ogan: tulisan aksara Ogan pada bilah bambu"')
+rep(f'content="Alih aksara Jawa: tulisan ꦲꦏ꧀ꦱꦫ ꦗꦮ dan gambar keris"', f'content="Alih aksara Ogan: tulisan aksara Ogan pada kaghas kulit kayu"')
 rep('<link rel="preload" href="fonts/NotoSansJavanese-Regular.woff2"', '<link rel="preload" href="fonts/Baturaja-Regular.woff2"')
 potong('<meta name="claude:search" content="', '">',
        '<meta name="claude:search" content="Alat alih aksara Latin ke aksara Ogan (surat ulu Ogan, aksare Ugan) dari Ogan Komering Ulu dan Ogan Ilir, Sumatera Selatan, dan sebaliknya. Aksara Ogan belum ada di Unicode, jadi ditulis di Area Penggunaan Pribadi dan ditampilkan dengan font Baturaja buatan sendiri, dijiplak dari tabel huruf di Wikimedia Commons. Ada 23 huruf induk berbunyi ê, sandangan -i, -u, -a, -an, -ang, -ak, -ai, tanda mati, uraian tiap suku kata, editor gambar, serta kata-kata Ogan. Tampilannya berwarna merah songket, dengan bilah bambu bertulis aksara Ogan yang bergoyang mengikuti tetikus.">')
@@ -73,7 +73,7 @@ rep("soga: ['#ecd7b8', '#cfa676']", "bambu: ['#efe0b8', '#d6bd84']")
 rep("sogan: ['#5a3518', '#26140a']", "songket: ['#8e1f22', '#3d0b0d']")
 s = s.replace("['#9b2c2c', 'soga']", "['#9b2c2c', 'merah songket']").replace("['#2d1b19', 'cokelat sogan']", "['#2d1b19', 'tinta gelap']")
 
-# ---------------- Hero: bilah bambu bertulis aksara Ogan ----------------
+# ---------------- Hero: kaghas kulit kayu bertulis aksara Ogan ----------------
 BILAH = re.search(r'<path id="bilah" d="([^"]+)"', s).group(1)
 s = s.replace('.keris-svg', '.lempeng-svg').replace('--keris-garis', '--lempeng-garis').replace('--keris-isi', '--lempeng-isi')
 rep('#keris{pointer-events:auto;cursor:pointer;transform-box:view-box;transform-origin:262px 570px}',
@@ -84,17 +84,24 @@ rep('.lempeng-svg{right:max(4vw,8px);top:clamp(90px,10vw,120px);height:calc(100%
 rep('  .lempeng-svg{display:block;opacity:1;top:54px;right:-4px;height:196px;width:auto;max-width:none}',
     '  .lempeng-svg{display:block;opacity:1;top:56px;right:-24px;height:190px;width:auto;max-width:none}')
 
-# Tulisan di bilah bambu (dibaca dengan bilah dimiringkan ke kanan)
+# Tulisan di kaghas (naskah kulit kayu berlipat): satu baris di tiap lipatan, dibaca dari atas ke bawah
 BARIS = ogan('Allah subhanahu wa taala', 'Mahesa Muhammad Elba', 'Sebimbing Sekundang', 'Aksare Ugan')
-BILAH_X = [176, 230, 284, 338]
-def bambu(k, x):
-    miring = (-5, -1.5, 1.5, 5)[k]
-    ruas = ''.join(f'<path d="M{x-22},{y} L{x+22},{y}" stroke="var(--lempeng-garis)" stroke-width="2.2" opacity=".55"/><path d="M{x-22},{y+5} L{x+22},{y+5}" stroke="var(--lempeng-garis)" stroke-width="1" opacity=".35"/>' for y in (180, 560))
-    return (f'<g transform="rotate({miring} 262 640)">'
-            f'<rect x="{x-22}" y="80" width="44" height="600" rx="16" fill="var(--lempeng-isi)" stroke="var(--lempeng-garis)" stroke-width="2.6"/>'
-            f'<path d="M{x+12},96 L{x+12},664" stroke="var(--kayu)" stroke-width="5" opacity=".35" stroke-linecap="round"/>'
-            f'{ruas}<text transform="translate({x-6} 196) rotate(90)" font-size="19" textLength="440" lengthAdjust="spacingAndGlyphs">{BARIS[k]}</text></g>')
-GELUMPAI = ''.join(bambu(k, x) for k, x in enumerate(BILAH_X))
+TEPI = [(96, 150, 600), (176, 118, 640), (256, 150, 600), (336, 118, 640), (416, 150, 600)]   # (x, atas, bawah) tiap lipatan
+def lipat(k):
+    (x0, t0, b0), (x1, t1, b1) = TEPI[k], TEPI[k + 1]
+    return f'M{x0},{t0} L{x1},{t1} L{x1},{b1} L{x0},{b0} Z'
+def jalur_baris(k):
+    (x0, t0, b0), (x1, t1, b1) = TEPI[k], TEPI[k + 1]
+    xm = (x0 + x1) / 2 - 7
+    return f'M{xm:.0f},{(t0 + t1) / 2 + 40:.0f} L{xm:.0f},{(b0 + b1) / 2 - 30:.0f}'
+JALUR = ''.join(f'<path id="baris{k}" d="{jalur_baris(k)}"/>' for k in range(4))
+TULISAN = ''.join(f'<text font-size="19" textLength="360" lengthAdjust="spacingAndGlyphs"><textPath href="#baris{k}">{BARIS[k]}</textPath></text>' for k in range(4))
+LIPATAN = ''.join(f'<path d="{lipat(k)}" fill="var(--lempeng-isi)" stroke="var(--lempeng-garis)" stroke-width="2.4" stroke-linejoin="round"/>'
+                  + (f'<path d="{lipat(k)}" fill="var(--lempeng-garis)" opacity=".07"/>' if k % 2 else '') for k in range(4))
+SERAT = ''.join(f'<path d="M{x},{y} l{d},{l}" stroke="var(--kayu)" stroke-width="1.2" opacity=".35" stroke-linecap="round"/>'
+                for x, y, l, d in ((110, 200, 60, 1), (160, 420, 70, -1), (196, 180, 50, 1), (240, 470, 60, 1), (272, 230, 56, -1),
+                                   (318, 500, 50, 1), (352, 190, 64, 1), (400, 440, 60, -1)))
+BENTUK = ''.join(f'<path d="{lipat(k)}"/>' for k in range(4))
 PUSTAKA = f'''  <svg class="lempeng-svg" viewBox="0 0 520 780" aria-hidden="true">
     <defs>
       <linearGradient id="kilau" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="140" y2="70" gradientTransform="translate(230 80)">
@@ -104,6 +111,8 @@ PUSTAKA = f'''  <svg class="lempeng-svg" viewBox="0 0 520 780" aria-hidden="true
         <stop offset=".58" style="stop-color:var(--kilau)" stop-opacity="0"/>
         <stop offset="1" style="stop-color:var(--kilau)" stop-opacity="0"/>
       </linearGradient>
+      <clipPath id="bentuk-naskah">{BENTUK}</clipPath>
+      {JALUR}
       <!-- Bilah keris, dipakai pola "Keris" di editor gambar -->
       <path id="bilah" d="{BILAH}"/>
     </defs>
@@ -113,16 +122,20 @@ PUSTAKA = f'''  <svg class="lempeng-svg" viewBox="0 0 520 780" aria-hidden="true
       <path d="M300,560 C360,546 410,574 470,560 S560,548 600,558"/>
     </g>
     <g class="lapis" data-d="1">
-      <!-- Bilah bambu bertulis aksara Ogan, diikat tali di bagian bawah.
+      <!-- Kaghas: naskah kulit kayu yang dilipat seperti akordeon, bersampul papan kayu di kedua ujung.
            Tulisan: nama Allah Subhanahu wa Ta'ala, nama pembuat "Mahesa Muhammad Elba", "Sebimbing Sekundang", dan "Aksare Ugan". -->
       <g id="lempeng" role="presentation">
-        {GELUMPAI}
-        <rect x="140" y="80" width="244" height="600" fill="url(#kilau)" opacity=".9"/>
-        <!-- Tali pengikat -->
-        <path d="M138,612 C200,622 324,622 386,612" fill="none" stroke="var(--tali)" stroke-width="5" stroke-linecap="round"/>
-        <path d="M140,626 C202,636 322,636 384,626" fill="none" stroke="var(--tali)" stroke-width="5" stroke-linecap="round"/>
-        <path d="M384,620 C404,640 404,680 392,712" fill="none" stroke="var(--tali)" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="391" cy="718" r="6" fill="var(--tali)"/>
+        <!-- sampul papan kayu -->
+        <path d="M58,170 L96,150 L96,600 L58,626 Z" fill="var(--kayu)" stroke="var(--lempeng-garis)" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M416,150 L456,170 L456,626 L416,600 Z" fill="var(--kayu)" stroke="var(--lempeng-garis)" stroke-width="2.4" stroke-linejoin="round"/>
+        {LIPATAN}
+        {SERAT}
+        {TULISAN}
+        <g clip-path="url(#bentuk-naskah)"><rect x="60" y="80" width="420" height="600" fill="url(#kilau)" opacity=".9"/></g>
+        <!-- tali pengikat melilit sampul -->
+        <path d="M40,380 C60,372 80,372 100,380" fill="none" stroke="var(--tali)" stroke-width="5" stroke-linecap="round"/>
+        <path d="M40,380 C22,420 30,470 20,520" fill="none" stroke="var(--tali)" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="20" cy="526" r="6" fill="var(--tali)"/>
       </g>
     </g>
   </svg>
@@ -131,9 +144,9 @@ potong('  <svg class="keris-svg" viewBox="0 0 520 820" aria-hidden="true">', '  
 
 # Interaksi hero
 rep("  // Hero: keris memiring dan berkilau mengikuti tetikus, kabut dan bulan bergeser (paralaks)",
-    "  // Hero: bilah bambu memiring dan berkilau mengikuti tetikus, kabut dan bulan bergeser (paralaks)")
+    "  // Hero: kaghas memiring dan berkilau mengikuti tetikus, kabut dan bulan bergeser (paralaks)")
 rep("  const keris = document.getElementById('keris');", "  const keris = document.getElementById('lempeng');")
-rep("  // Klik keris: kilau menyapu bilah dari pangkal ke ujung", "  // Klik bilah: kilau menyapu bilah bambu")
+rep("  // Klik keris: kilau menyapu bilah dari pangkal ke ujung", "  // Klik kaghas: kilau menyapu lipatan")
 rep("keris.style.transform = `rotate(${(cx * 6).toFixed(2)}deg)`;", "keris.style.transform = `rotate(${(cx * 3).toFixed(2)}deg)`;")
 rep("sapu = (1 - (1 - p) ** 3) * 460;", "sapu = -60 + (1 - (1 - p) ** 3) * 620;")
 rep("    l.value = 'Aksara Jawa';", "    l.value = 'Aksara Ogan';")
